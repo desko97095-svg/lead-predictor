@@ -1,3 +1,44 @@
+const translations = {
+  en: {
+    language: "Language",
+    currency: "Currency",
+    campaignStart: "Campaign Start",
+    campaignEnd: "Campaign End",
+    totalRevenue: "Total Revenue",
+    avgOrderValue: "Avg. Order Value",
+    months: "Months",
+    prospects: "Prospects",
+    leads: "Leads",
+    customers: "Customers",
+    leadResponseRate: "Lead Response Rate",
+    prospectResponseRate: "Prospect Response Rate",
+    people: "people",
+    monthPrefix: "Month #",
+  },
+  bg: {
+    language: "Език",
+    currency: "Валута",
+    campaignStart: "Начало на кампанията",
+    campaignEnd: "Край на кампанията",
+    totalRevenue: "Общ оборот",
+    avgOrderValue: "Средна стойност на поръчка",
+    months: "Месеци",
+    prospects: "Контакти",
+    leads: "Потенциални клиенти",
+    customers: "Клиенти",
+    leadResponseRate: "Отговори от потенциални клиенти",
+    prospectResponseRate: "Отговори от контакти",
+    people: "души",
+    monthPrefix: "Месец #",
+  },
+};
+
+const currencySymbols = {
+  USD: "$",
+  EUR: "€",
+  BGN: "лв.",
+};
+
 const elements = {
   languageSelect: document.getElementById("languageSelect"),
   currencySelect: document.getElementById("currencySelect"),
@@ -26,6 +67,26 @@ const elements = {
   chartTooltip: document.getElementById("chartTooltip"),
   chartArea: document.getElementById("chartArea"),
 };
+
+function getCurrentTranslations() {
+  return translations[elements.languageSelect.value] || translations.en;
+}
+
+function applyLanguage() {
+  const t = getCurrentTranslations();
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (t[key]) {
+      el.textContent = t[key];
+    }
+  });
+}
+
+function applyCurrency() {
+  const symbol = currencySymbols[elements.currencySelect.value] || "$";
+  elements.revenueCurrencySymbol.textContent = symbol;
+  elements.aovCurrencySymbol.textContent = symbol;
+}
 
 function getCampaignMonths() {
   const start = new Date(elements.campaignStart.value);
@@ -92,6 +153,7 @@ function updateKPIs(metrics) {
 }
 
 function renderChart(metrics) {
+  const t = getCurrentTranslations();
   const months = getCampaignMonths();
   const maxPeople = Math.max(10, metrics.prospects);
   const step = Math.ceil(maxPeople / 6 / 10) * 10 || 20;
@@ -116,7 +178,7 @@ function renderChart(metrics) {
     const tick = document.createElement("div");
     tick.className = "x-tick";
     tick.style.left = `${leftPct}%`;
-    tick.textContent = `${val} people`;
+    tick.textContent = `${val} ${t.people}`;
     elements.chartXAxis.appendChild(tick);
   }
 
@@ -153,10 +215,10 @@ function renderChart(metrics) {
     row.addEventListener("mousemove", (e) => {
       const rect = elements.chartArea.getBoundingClientRect();
       elements.chartTooltip.innerHTML = `
-        <strong>Month #${m}</strong><br />
-        Prospects: ${mProspects.toLocaleString()}<br />
-        Leads: ${mLeads.toLocaleString()}<br />
-        Customers: ${mCustomers.toLocaleString()}
+        <strong>${t.monthPrefix}${m}</strong><br />
+        ${t.prospects}: ${mProspects.toLocaleString()}<br />
+        ${t.leads}: ${mLeads.toLocaleString()}<br />
+        ${t.customers}: ${mCustomers.toLocaleString()}
       `;
       elements.chartTooltip.hidden = false;
       elements.chartTooltip.style.left = `${e.clientX - rect.left + 14}px`;
@@ -172,6 +234,9 @@ function renderChart(metrics) {
 }
 
 function updateCalculator() {
+  applyLanguage();
+  applyCurrency();
+
   const metrics = calculateMetrics();
 
   elements.leadResponseRateValue.textContent = `${metrics.leadRate.toFixed(2)}%`;
@@ -184,6 +249,8 @@ function updateCalculator() {
 }
 
 [
+  elements.languageSelect,
+  elements.currencySelect,
   elements.totalRevenue,
   elements.avgOrderValue,
   elements.leadResponseRate,
@@ -192,6 +259,7 @@ function updateCalculator() {
   elements.campaignEnd,
 ].forEach((input) => {
   input.addEventListener("input", updateCalculator);
+  input.addEventListener("change", updateCalculator);
 });
 
 updateCalculator();
